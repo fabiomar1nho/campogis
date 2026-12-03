@@ -1,1 +1,12 @@
-{"name":"CampoGIS","short_name":"CampoGIS","start_url":"./index.html","scope":"./","display":"fullscreen","orientation":"any","background_color":"#0b3d2e","theme_color":"#0b3d2e","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+  "name": "CampoGIS",
+  "short_name": "CampoGIS",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0e10",
+  "theme_color": "#0b3d2e",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
