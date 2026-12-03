@@ -23,11 +23,9 @@ table{width:100%;border-collapse:collapse;margin:6px 0}td{padding:7px 4px;border
 .ly input[type=checkbox]{width:30px;height:30px;accent-color:var(--ac)}.ly input[type=range]{width:70px;accent-color:var(--ac);height:48px}.ly .x{width:48px;padding:0}
 .zone-btn{width:auto!important;min-width:48px;padding:0 8px!important;font-size:13px!important;font-weight:800}
 #toast{position:fixed;z-index:2000;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);transform:translateX(-50%);max-width:90%;background:#10130f;color:#fff;padding:12px 16px;border-radius:12px;font-weight:700}
-/* rótulos de pontos — gerenciados via .lbl e colisão em JS */
 .lbl{background:none;border:0;transition:opacity .18s ease}
 .lbl span{position:absolute;white-space:nowrap;font:800 13px system-ui;color:#111;text-shadow:-1.5px 0 #fff,1.5px 0 #fff,0 -1.5px #fff,0 1.5px #fff,-1px -1px #fff,1px 1px #fff,-1px 1px #fff,1px -1px #fff;pointer-events:none;padding:1px 3px;border-radius:3px}
 .lbl.p span{left:13px;top:-9px}.lbl.g span{transform:translate(-50%,-50%)}
-/* posições de deslocamento dos rótulos de ponto (anti-colisão) */
 .lbl.p.r span{left:14px;top:-9px}
 .lbl.p.l span{left:auto;right:14px;top:-9px;transform:none}
 .lbl.p.t span{left:0;top:-24px;transform:translateX(-50%)}
@@ -47,7 +45,6 @@ body.nolbl .lbl{display:none}
 #busy.err .sp{display:none}#busy.err .wi{display:inline}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.sp{animation-duration:2.4s}}
-/* ============ SELETOR DE FEIÇÕES ============ */
 #picker{position:fixed;z-index:1100;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);transform:translateX(-50%) translateY(12px);width:calc(100% - 16px);max-width:440px;background:#121212f5;border:2px solid var(--ln);border-radius:16px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));opacity:0;visibility:hidden;transition:opacity .2s ease,transform .2s ease,visibility .2s;box-shadow:0 8px 28px #000b;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);max-height:60vh;overflow:auto}
 #picker.show{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0)}
 #picker h3{margin:0 0 8px;font-size:15px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--fg)}
@@ -61,9 +58,17 @@ body.nolbl .lbl{display:none}
 .pk-item .info b{display:block;font-size:14px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk-item .info small{color:var(--mut);font-weight:600;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk-item .go{color:var(--ac);font-weight:800;font-size:14px;flex:none}
-/* destaque visual da feição escolhida */
 .hl-pulse{animation:hlp 1.2s ease-out}
 @keyframes hlp{0%{filter:drop-shadow(0 0 0 #fff)}50%{filter:drop-shadow(0 0 8px #5fe39a)}100%{filter:drop-shadow(0 0 0 #fff)}}
+/* ============ PENDENTES (órfãos) ============ */
+#pendingBox{display:none;margin-top:8px;padding:10px;border-radius:12px;background:#2a2000;border:2px solid #ffb30055}
+#pendingBox.show{display:block}
+#pendingBox h4{margin:0 0 6px;font-size:14px;color:#ffb300}
+#pendingBox ul{margin:0 0 8px;padding-left:18px;font-size:13px;font-weight:600}
+#pendingBox li{margin:3px 0;word-break:break-word}
+#pendingBox .pact{display:flex;gap:6px;flex-wrap:wrap}
+#pendingBox .pact button{min-height:40px;font-size:13px;padding:0 10px}
+#pendingBox .pact .danger{background:#b3261e;color:#fff;border-color:#b3261e}
 </style></head><body>
 <div id="map"></div>
 <div id="bar" class="fl"><div id="c" title="Toque para trocar o formato">—</div><span id="a">GPS —</span><span id="eco" hidden>ECO</span><span id="net">ONLINE</span></div>
@@ -71,9 +76,10 @@ body.nolbl .lbl{display:none}
 <div id="fab"><button class="b fl" id="zi" aria-label="Aumentar zoom">+</button><button class="b fl" id="zo" aria-label="Diminuir zoom">−</button><button class="b fl" id="gp" aria-label="Centralizar GPS">◎</button><button class="b fl on" id="lb" aria-label="Rótulos">Aa</button><button class="b fl" id="bt" aria-label="Modo economia de bateria" aria-pressed="false">🔋</button><button class="b fl" id="ly" aria-label="Camadas">≡</button></div>
 <div id="sheet" class="fl dr"><div class="grab"></div><button class="cl" id="sx" aria-label="Fechar">✕</button><h2 id="st"></h2><table id="tb"></table><div class="desc" id="ds"></div><button class="pri" id="cp">📋 COPIAR DESCRIÇÃO</button></div>
 <div id="panel" class="fl dr"><div class="grab"></div><h2>Camadas</h2>
-<label class="btn pri" for="fi">+ Importar GeoTIFF (.tif / .tiff)</label><input id="fi" type="file" multiple accept=".tif,.tiff,image/tiff" hidden>
-<label class="btn pri" for="fp">+ Importar PNG + PGW (georreferenciado)</label><input id="fp" type="file" multiple accept=".png,.pgw,image/png,text/plain" hidden>
-<label class="btn pri" for="fk">+ Importar KML / KMZ</label><input id="fk" type="file" multiple accept=".kml,.kmz" hidden>
+<label class="btn pri" for="fi">+ Importar GeoTIFF (.tif / .tiff)</label><input id="fi" type="file" multiple hidden>
+<label class="btn pri" for="fp">+ Importar PNG + PGW (selecione os 2 arquivos)</label><input id="fp" type="file" multiple hidden>
+<label class="btn pri" for="fk">+ Importar KML / KMZ</label><input id="fk" type="file" multiple hidden>
+<div id="pendingBox"></div>
 <div id="ll"></div>
 <div class="row"><span>Coordenadas</span><select id="cf"><option value="0">Grau decimal</option><option value="1">Graus-min-seg</option><option value="2">UTM</option></select></div></div>
 <div id="picker" role="dialog" aria-modal="false" aria-label="Feições no local"><h3>Feições no local <small id="pkCount"></small><button class="pk-close" id="pkX" aria-label="Fechar seletor">✕</button></h3><div id="pkList"></div></div>
@@ -100,6 +106,7 @@ document.addEventListener('DOMContentLoaded',()=>{$('#busy').onclick=()=>{if(B.e
 const DB=new Promise((res,rej)=>{const r=indexedDB.open('campogis-db-v2',1);r.onupgradeneeded=()=>{r.result.createObjectStore('files');r.result.createObjectStore('state')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const tx=async(s,m,f)=>{const d=await DB;return new Promise((res,rej)=>{const t=d.transaction(s,m),q=f(t.objectStore(s));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})};
 const dbGet=(s,k)=>tx(s,'readonly',o=>o.get(k)),dbPut=(s,k,v)=>tx(s,'readwrite',o=>o.put(v,k)),dbDel=(s,k)=>tx(s,'readwrite',o=>o.delete(k));
+const dbKeys=async s=>{const d=await DB;return new Promise((res,rej)=>{const t=d.transaction(s,'readonly'),q=t.objectStore(s).getAllKeys();t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error)})};
 let S={layers:[],view:null,fmt:0,labels:true,base:true,eco:false},R={},eco=false;
 const WGS='+proj=longlat +datum=WGS84 +no_defs';
 const map=L.map('map',{zoomControl:false,attributionControl:false,zoomSnap:.5,minZoom:2,maxZoom:23,center:[-15,-52],zoom:4,renderer:L.canvas({padding:.5,tolerance:14})});
@@ -157,7 +164,6 @@ class Tif{
  setOp(v){this.rec.opacity=v;this.ov&&this.ov.setOpacity(v)}
  fit(){map.fitBounds(this.bounds)}
 }
-/* ============ PNG + PGW ============ */
 function parsePGW(txt){
   const L=txt.replace(/\uFEFF/g,'').split(/\r?\n/).map(l=>l.trim()).filter(l=>l!==''&&!l.startsWith('#'));
   if(L.length<6)throw Error('PGW inválido: precisa de 6 linhas numéricas');
@@ -234,12 +240,8 @@ class Png{
 const cen=r=>{let a=0,x=0,y=0;for(let i=0;i<r.length-1;i++){const[x0,y0]=r[i],[x1,y1]=r[i+1],c=x0*y1-x1*y0;a+=c;x+=(x0+x1)*c;y+=(y0+y1)*c}return a?[x/(3*a),y/(3*a)]:r[0]};
 function walk(g,fn){if(!g)return;const t=g.type,c=g.coordinates;if(t=='Point')fn('p',c);else if(t=='MultiPoint')c.forEach(p=>fn('p',p));else if(t=='Polygon')fn('g',cen(c[0]));else if(t=='MultiPolygon')c.forEach(p=>fn('g',cen(p[0])));else if(t=='GeometryCollection')g.geometries.forEach(x=>walk(x,fn))}
 let sheetAt=0;
-
-/* ==========================================================
-   KML: rotulagem anti-colisão + seletor de feições no toque
-   ========================================================== */
 class Kml{
- constructor(r){this.rec=r;this.lblItems=[];this.rafId=0;this.lastSz=''}
+ constructor(r){this.rec=r;this.lblItems=[];this.rafId=0}
  async init(){
   const dom=new DOMParser().parseFromString(await dbGet('files',this.rec.id),'text/xml');if(dom.querySelector('parsererror'))throw Error('KML corrompido ou inválido');const gj=toGeoJSON.kml(dom);if(!gj.features.length)throw Error('KML sem feições (pontos, linhas ou polígonos)');
   this.gj=gj;
@@ -249,17 +251,13 @@ class Kml{
    onEachFeature:(f,l)=>{ this._bindFeatureInteraction(f,l) }});
   this.g.addTo(map);
   this.lb=L.layerGroup();
-  // Cria rótulos para pontos (e centróide de polígonos)
-  const lblPane='labels';
   gj.features.forEach((f,idx)=>{
     const n=f.properties&&f.properties.name; if(!n)return;
     let latlng=null,type='';
     if(f.geometry&&f.geometry.type==='Point'){ latlng=L.latLng(f.geometry.coordinates[1],f.geometry.coordinates[0]); type='p'; }
     else if(f.geometry&&/Polygon/.test(f.geometry.type)){ const c=cen(f.geometry.type==='MultiPolygon'?f.geometry.coordinates[0][0]:f.geometry.coordinates[0]); latlng=L.latLng(c[1],c[0]); type='g'; }
-    else if(f.geometry&&/LineString/.test(f.geometry.type)){ /* linhas: sem rótulo por padrão (evita poluição) */ }
     if(!latlng)return;
-    const mk=L.marker(latlng,{pane:lblPane,interactive:false,keyboard:false,icon:L.divIcon({className:'lbl '+type,html:'<span>'+esc(n)+'</span>',iconSize:[0,0]})});
-    mk._origLatLng=latlng;
+    const mk=L.marker(latlng,{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'lbl '+type,html:'<span>'+esc(n)+'</span>',iconSize:[0,0]})});
     mk.addTo(this.lb);
     this.lblItems.push({mk,text:String(n),type,latlng,priority:type==='p'?1:0,visible:true,offset:type==='p'?'r':null,idx});
   });
@@ -272,41 +270,30 @@ class Kml{
    const props=f.properties||{};
    layer._featureData={feature:f, props, layer, layerOwner:this.rec};
    layer.on('click', e=>{ L.DomEvent.stopPropagation(e); handleFeatureTap(e.latlng, f, this.rec, layer); });
-   layer.on('mouseover',()=>{ if(layer.setStyle)try{layer.setStyle({weight:Math.max(4,(layer.options.weight||2)+2)})}catch{} });
-   layer.on('mouseout',()=>{ if(layer.setStyle)try{layer.setStyle({weight:layer._origWeight||layer.options.weight||3})}catch{} });
    if(layer.options)layer._origWeight=layer.options.weight;
  }
  show(){ this.g.addTo(map); this.lb.addTo(map); map.on('moveend zoomend resize',this._onMapChange); this._scheduleLabelUpdate(); }
  hide(){ this.g.remove(); this.lb.remove(); map.off('moveend zoomend resize',this._onMapChange); }
  fit(){ const b=this.g.getBounds(); b.isValid()&&map.fitBounds(b.pad(.1),{maxZoom:19}); }
-
- /* -------- anti-colisão de rótulos -------- */
  _scheduleLabelUpdate(){ if(this.rafId)return; this.rafId=requestAnimationFrame(()=>{ this.rafId=0; this._updateLabels(); }); }
  _updateLabels(){
-   if(!this.on && !this.lb._map) return;
+   if(!this.lb._map) return;
    const items=this.lblItems; if(!items.length)return;
-   const body=document.body; const labelsEnabled=!body.classList.contains('nolbl');
-   // Mede caixas e posiciona
+   const labelsEnabled=!document.body.classList.contains('nolbl');
    const placed=[];
    const sz=map.getSize();
-   // Ordena por prioridade (pontos primeiro) — mas o mais importante é densidade
-   // Estratégia: para cada item, testa offsets (r,l,t,b) e escolhe o primeiro sem colisão.
-   // Se nada couber, oculta.
    const ordered=items.slice().sort((a,b)=> (b.priority-a.priority) || (a.idx-b.idx));
    for(const it of ordered){
      const el=it.mk.getElement(); if(!el){ it.visible=false; continue; }
      if(!labelsEnabled){ el.classList.add('hide'); it.visible=false; continue; }
      const pt=map.latLngToContainerPoint(it.latlng);
      if(pt.x<-80||pt.y<-80||pt.x>sz.x+80||pt.y>sz.y+80){ el.classList.add('hide'); it.visible=false; continue; }
-     // Mede o span interno
-     const span=el.querySelector('span'); const t=span?span.textContent:it.text;
-     // Estimativa de largura (system-ui 13px 800): ~7.4px/char + padding
+     const t=it.text;
      const wApprox=Math.min(360, Math.max(20, t.length*7.4+8));
      const hApprox=20;
      const offs = it.type==='p' ? ['r','l','t','b'] : ['c'];
      let chosen=null;
      for(const off of offs){
-       // posição do rótulo em coords de tela
        let lx,ly;
        if(it.type==='p'){
          const ax = pt.x + (off==='r'?14 : off==='l'? -14 - wApprox : -wApprox/2);
@@ -316,26 +303,21 @@ class Kml{
          lx = pt.x - wApprox/2; ly = pt.y - hApprox/2;
        }
        const box={x1:lx,y1:ly,x2:lx+wApprox,y2:ly+hApprox};
-       // colisão com já colocados
        let col=false;
        for(const b of placed){ if(box.x1 < b.x2+2 && box.x2+2 > b.x1 && box.y1 < b.y2+2 && box.y2+2 > b.y1){col=true;break} }
        if(!col){ chosen={off,box}; break; }
      }
      if(chosen){
        it.visible=true; el.classList.remove('hide');
-       // aplica classe de offset
        el.className='lbl '+it.type+(it.type==='p'?(' '+chosen.off):'');
        placed.push(chosen.box);
-       // atualiza posição via latlng do marker (já está no latlng original)
        it.mk.setLatLng(it.latlng);
      } else {
        it.visible=false; el.classList.add('hide');
-       // mantém o marker (clicável? Não: interactive:false) — o clique é no circleMarker/layer
      }
    }
  }
 }
-
 const HID=new Set('name description styleUrl styleHash styleMapHash stroke stroke-opacity stroke-width fill fill-opacity icon icon-offset icon-opacity label-color scale visibility id gx_media_links begin end timestamp altitudeMode tessellate extrude drawOrder marker-color'.split(' '));
 function clean(h){const d=new DOMParser().parseFromString(h,'text/html');d.querySelectorAll('script,style,iframe,object,embed,link,meta,form,base,img,svg,video,audio').forEach(e=>e.remove());
  d.body.querySelectorAll('*').forEach(e=>{[...e.attributes].forEach(a=>{const n=a.name.toLowerCase();if(n.startsWith('on')||n=='style'||(/^(href|src|xlink:href)$/.test(n)&&/^\s*(javascript|data|vbscript):/i.test(a.value)))e.removeAttribute(a.name)});if(e.tagName=='A'){e.target='_blank';e.rel='noopener noreferrer'}});return d.body}
@@ -346,7 +328,6 @@ function openSheet(f, sourceLayer){const p=f.properties||{};$('#st').textContent
  if(p.description){const nl=String(p.description).replace(/<br\s*\/?>|<\/(p|div|tr|li|h\d)>/gi,'$&\n');ds.append(...clean(String(p.description)).childNodes);curTxt=clean(nl).textContent.trim()}
  else curTxt=Object.keys(p).filter(k=>!HID.has(k)&&p[k]!==''&&typeof p[k]!='object').map(k=>k+': '+p[k]).join('\n');
  if(!curTxt)curTxt=p.name||'';
- // destaca a feição escolhida
  if(sourceLayer && sourceLayer.setStyle){
    const old=sourceLayer._origWeight||sourceLayer.options.weight||3;
    sourceLayer.setStyle({weight:old+3,color:'#5fe39a'});
@@ -355,18 +336,13 @@ function openSheet(f, sourceLayer){const p=f.properties||{};$('#st').textContent
  if(sourceLayer && sourceLayer.getElement)try{sourceLayer.getElement().classList.add('hl-pulse');setTimeout(()=>sourceLayer.getElement().classList.remove('hl-pulse'),1300)}catch{}
  $('#picker').classList.remove('show');
  $('#panel').classList.remove('open');$('#sheet').classList.add('open')}
-
-/* ============ SELETOR DE FEIÇÕES ============ */
 let pkItems=[], pkOpen=false;
 function closePicker(){ $('#picker').classList.remove('show'); pkOpen=false; pkItems=[]; }
 $('#pkX').onclick=closePicker;
-
 function handleFeatureTap(latlng, feature, ownerRec, clickedLayer){
-  // 1. Busca todas as feições (de todas as camadas KML visíveis) que contêm/tocam o ponto
   const hits=[];
   const tapPt=map.latLngToContainerPoint(latlng);
-  const TAP_TOL=14; // px
-
+  const TAP_TOL=14;
   for(const r of S.layers){
     if(r.type!=='kml') continue;
     if(!r.on) continue;
@@ -375,7 +351,6 @@ function handleFeatureTap(latlng, feature, ownerRec, clickedLayer){
       if(!layer._featureData) return;
       const data=layer._featureData;
       const geom=data.feature.geometry; if(!geom) return;
-      // Considera o "ponto de contato" com a tela
       let best=null;
       if(geom.type==='Point'){
         const ll=L.latLng(geom.coordinates[1],geom.coordinates[0]);
@@ -386,7 +361,7 @@ function handleFeatureTap(latlng, feature, ownerRec, clickedLayer){
         geom.coordinates.forEach(c=>{const ll=L.latLng(c[1],c[0]);const p=map.latLngToContainerPoint(ll);const d=Math.hypot(p.x-tapPt.x,p.y-tapPt.y);if(d<=TAP_TOL+10 && (!best||d<best.dist))best={dist:d,latlng:ll}});
       } else if(geom.type==='Polygon' || geom.type==='MultiPolygon'){
         const inner = geom.type==='Polygon' ? geom.coordinates : geom.coordinates[0];
-        const inRing = (ring)=>{ // ray casting no container point
+        const inRing = (ring)=>{
           const pts=ring.map(c=>map.latLngToContainerPoint(L.latLng(c[1],c[0])));
           let inside=false;
           for(let i=0,j=pts.length-1;i<pts.length;j=i++){
@@ -398,7 +373,6 @@ function handleFeatureTap(latlng, feature, ownerRec, clickedLayer){
         const outer = geom.type==='Polygon' ? inner[0] : inner[0];
         const holes = geom.type==='Polygon' ? inner.slice(1) : inner.slice(1);
         if(inRing(outer) && !holes.some(h=>inRing(h))){
-          // distância ao centróide (para ordenar)
           const c=cen(outer); const ll=L.latLng(c[1],c[0]);
           const p=map.latLngToContainerPoint(ll);
           best={dist:Math.hypot(p.x-tapPt.x,p.y-tapPt.y),latlng:ll};
@@ -423,23 +397,17 @@ function handleFeatureTap(latlng, feature, ownerRec, clickedLayer){
       }
     });
   }
-
-  // 2. Ordena: mais próximos primeiro; pontos sobre polígonos (tolerância)
   hits.sort((a,b)=>a.dist-b.dist);
-
-  // Deduplica por (feature+layer)
   const uniq=[]; const seen=new Set();
   for(const h of hits){ const k=h.layer._leaflet_id; if(seen.has(k))continue; seen.add(k); uniq.push(h); }
-  if(!uniq.length){ // fallback: nada encontrado — abre o que foi clicado se existir
+  if(!uniq.length){
     if(clickedLayer && clickedLayer._featureData){ openSheet(clickedLayer._featureData.feature, clickedLayer); }
     else closeAll();
     return;
   }
   if(uniq.length===1){ openSheet(uniq[0].feature, uniq[0].layer); return; }
-  // 3. Exibe seletor
   showPicker(uniq);
 }
-
 function featIcon(f){
   const t=f.feature.geometry&&f.feature.geometry.type||'';
   if(/Point/.test(t)) return '📍';
@@ -458,27 +426,88 @@ function showPicker(items){
   pkItems=items; pkOpen=true;
   $('#pkCount').textContent='· '+items.length+' encontradas';
   const list=$('#pkList'); list.replaceChildren();
-  items.forEach((h,i)=>{
+  items.forEach((h)=>{
     const btn=document.createElement('button');
     btn.className='pk-item'; btn.type='button';
     btn.innerHTML=`<span class="ic">${featIcon(h)}</span><span class="info"><b>${esc(h.name)}</b><small>${featTypeName(h)} · ${esc(h.ownerRec.name)}</small></span><span class="go">→</span>`;
     btn.onclick=()=>{
-      // destaca brevemente o item escolhido no mapa
       if(h.layer&&h.layer.setStyle){ const old=h.layer.options.weight||3; h.layer.setStyle({weight:old+3,color:'#5fe39a'}); setTimeout(()=>{try{h.layer.setStyle({weight:old,color:h.layer.options.color})}catch{}},1200); }
       openSheet(h.feature, h.layer);
     };
     list.appendChild(btn);
   });
-  // fecha sheet/panel para dar espaço
   $('#sheet').classList.remove('open'); $('#panel').classList.remove('open');
   $('#picker').classList.add('show');
 }
-
-/* ============ Fluxo de carga/import (mantém do app) ============ */
 $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(curTxt)}catch{const a=document.createElement('textarea');a.value=curTxt;document.body.append(a);a.select();document.execCommand('copy');a.remove()}toast('Descrição copiada')};
 const closeAll=()=>{$('#sheet').classList.remove('open');$('#panel').classList.remove('open');closePicker()};
 $('#sx').onclick=closeAll;
-map.on('click',(e)=>{ if(Date.now()-sheetAt>80){ /* comportamento padrão de fundo */ closeAll(); } });
+map.on('click',(e)=>{ if(Date.now()-sheetAt>80){ closeAll(); } });
+
+/* ==========================================================
+   PENDENTES (órfãos PNG/PGW) — pareamento manual offline
+   ========================================================== */
+async function listOrphans(){
+  const keys=await dbKeys('files');
+  const pngs=[],pgws=[];
+  for(const k of keys){
+    if(typeof k!=='string')continue;
+    if(k.startsWith('orphan-png-')) pngs.push(k.slice('orphan-png-'.length));
+    if(k.startsWith('orphan-pgw-')) pgws.push(k.slice('orphan-pgw-'.length));
+  }
+  const bases=new Set([...pngs,...pgws]);
+  const out=[];
+  for(const b of bases){
+    out.push({base:b, hasPng:pngs.includes(b), hasPgw:pgws.includes(b)});
+  }
+  return out;
+}
+async function renderPending(){
+  const box=$('#pendingBox');
+  let orphans=[];
+  try{ orphans=await listOrphans(); }catch{}
+  if(!orphans.length){ box.classList.remove('show'); box.innerHTML=''; return; }
+  const both=orphans.filter(o=>o.hasPng&&o.hasPgw);
+  const onlyPng=orphans.filter(o=>o.hasPng&&!o.hasPgw);
+  const onlyPgw=orphans.filter(o=>!o.hasPng&&o.hasPgw);
+  let html='<h4>⚠ Arquivos pendentes ('+orphans.length+')</h4><ul>';
+  for(const o of onlyPng) html+=`<li>🖼 <b>${esc(o.base)}.png</b> — falta o .pgw</li>`;
+  for(const o of onlyPgw) html+=`<li>📄 <b>${esc(o.base)}.pgw</b> — falta o .png</li>`;
+  for(const o of both) html+=`<li>✅ <b>${esc(o.base)}</b> — par completo, aguardando montagem</li>`;
+  html+='</ul><div class="pact">';
+  if(both.length) html+=`<button id="pk-assemble" class="btn">🔗 Montar pares completos (${both.length})</button>`;
+  if(orphans.length) html+=`<button id="pk-drop" class="btn danger">🗑 Descartar pendentes</button>`;
+  html+='</div>';
+  box.innerHTML=html; box.classList.add('show');
+  const btnA=$('#pk-assemble');
+  if(btnA) btnA.onclick=async()=>{
+    for(const o of both){
+      const rec={id:'l'+Date.now()+Math.random().toString(36).slice(2,6),name:o.base,type:'png',on:true,opacity:1};
+      B.start('imp:'+rec.id,'Montando '+o.base+'…',true);
+      try{
+        const pngBlob=await dbGet('files','orphan-png-'+o.base);
+        const pgwTxt=await dbGet('files','orphan-pgw-'+o.base);
+        if(!pngBlob||!pgwTxt)throw Error('arquivo ausente');
+        await dbPut('files',rec.id,pngBlob);
+        await dbPut('files',rec.id+'.pgw',pgwTxt);
+        await load(rec);S.layers.push(rec);R[rec.id].fit();save();
+        await dbDel('files','orphan-png-'+o.base);
+        await dbDel('files','orphan-pgw-'+o.base);
+      }catch(e){ B.fail(o.base+': '+e.message); }
+      finally{ B.end('imp:'+rec.id); }
+    }
+    renderPanel(); toast('Pares montados');
+  };
+  const btnD=$('#pk-drop');
+  if(btnD) btnD.onclick=async()=>{
+    if(!confirm('Descartar todos os arquivos pendentes? Isso não afeta camadas já montadas.'))return;
+    for(const o of orphans){
+      await dbDel('files','orphan-png-'+o.base);
+      await dbDel('files','orphan-pgw-'+o.base);
+    }
+    renderPending(); toast('Pendentes descartados');
+  };
+}
 
 async function load(rec){
   const k='ld:'+rec.id;
@@ -488,6 +517,7 @@ async function load(rec){
     await o.init();R[rec.id]=o;if(rec.on)o.show();
   }finally{B.end(k)}
 }
+
 async function imp(files){
   const pngs=new Map(),pgws=new Map(),others=[];
   for(const f of files){
@@ -496,37 +526,78 @@ async function imp(files){
     else if(ext=='pgw')pgws.set(base,f);
     else others.push(f);
   }
-  const orfaos=[...pngs.keys()].filter(b=>!pgws.has(b));
-  if(orfaos.length){B.fail('Falta o .pgw para: '+orfaos.map(b=>b+'.png').join(', ')+' — envie o World File junto.',true);toast('PNG sem PGW: adicione o arquivo .pgw do mesmo nome');return}
-  const pgwOrf=[...pgws.keys()].filter(b=>!pngs.has(b));
-  if(pgwOrf.length)toast('PGW sem PNG correspondente: '+pgwOrf.map(b=>b+'.pgw').join(', '));
-  const tasks=[];
-  for(const[base,png]of pngs){tasks.push({type:'png',file:png,pgw:pgws.get(base),base})}
-  for(const f of others){const ext=f.name.split('.').pop().toLowerCase();tasks.push({type:/^tiff?$/.test(ext)?'tif':(ext=='kml'||ext=='kmz'?'kml':'?'),file:f})}
-  for(const t of tasks){
-    if(t.type=='?'){B.fail('Formato não suportado: '+t.file.name,true);continue}
-    const rec={id:'l'+Date.now()+Math.random().toString(36).slice(2,6),name:t.base||t.file.name.replace(/\.[^.]+$/,''),type:t.type,on:true,opacity:1};
-    B.start('imp:'+rec.id,'Importando '+t.file.name+'…',true);
+  const handled=new Set();
+
+  for(const [base,png] of pngs){
+    const pgw=pgws.get(base);
+    if(!pgw){
+      B.start('orphan:'+base,'Salvando '+png.name+' (falta .pgw)…',true);
+      try{
+        await dbPut('files','orphan-png-'+base,png);
+      }finally{ B.end('orphan:'+base); }
+      toast('📎 PNG "'+base+'.png" salvo. Envie o .pgw "'+base+'.pgw" para posicionar no mapa.');
+      handled.add(base);
+      continue;
+    }
+    const rec={id:'l'+Date.now()+Math.random().toString(36).slice(2,6),name:base,type:'png',on:true,opacity:1};
+    B.start('imp:'+rec.id,'Importando PNG+PGW: '+png.name+'…',true);
     try{
-      if(t.type=='tif'){await dbPut('files',rec.id,t.file)}
-      else if(t.type=='png'){ await dbPut('files',rec.id,t.file); await dbPut('files',rec.id+'.pgw',await t.pgw.text()); }
-      else if(t.type=='kml'){
-        const ext=t.file.name.split('.').pop().toLowerCase();
-        if(ext=='kml')await dbPut('files',rec.id,await t.file.text());
-        else{const z=await JSZip.loadAsync(t.file),ns=Object.keys(z.files),n=ns.find(n=>/(^|\/)doc\.kml$/i.test(n))||ns.find(n=>/\.kml$/i.test(n));if(!n)throw Error('KMZ sem arquivo KML');await dbPut('files',rec.id,await z.files[n].async('string'))}
-      }
-      await load(rec);S.layers.push(rec);R[rec.id].fit();save();renderPanel();
-    }catch(e){await dbDel('files',rec.id);await dbDel('files',rec.id+'.pgw');B.fail(t.file.name+': '+e.message)}
-    finally{B.end('imp:'+rec.id)}
+      await dbPut('files',rec.id,png);
+      await dbPut('files',rec.id+'.pgw',await pgw.text());
+      await load(rec);S.layers.push(rec);R[rec.id].fit();save();
+    }catch(e){ await dbDel('files',rec.id); await dbDel('files',rec.id+'.pgw'); B.fail(png.name+': '+e.message); }
+    finally{ B.end('imp:'+rec.id); }
+    handled.add(base);
   }
+
+  for(const [base,pgw] of pgws){
+    if(handled.has(base)) continue;
+    const exists=await dbGet('files','orphan-png-'+base);
+    if(!exists){
+      B.start('orphan:'+base,'Salvando '+pgw.name+' (falta .png)…',true);
+      try{ await dbPut('files','orphan-pgw-'+base,await pgw.text()); }
+      finally{ B.end('orphan:'+base); }
+      toast('📎 PGW "'+base+'.pgw" salvo. Envie o .png "'+base+'.png" para completar.');
+      continue;
+    }
+    const rec={id:'l'+Date.now()+Math.random().toString(36).slice(2,6),name:base,type:'png',on:true,opacity:1};
+    B.start('imp:'+rec.id,'Completando par '+base+'…',true);
+    try{
+      await dbPut('files',rec.id,exists);
+      await dbPut('files',rec.id+'.pgw',await pgw.text());
+      await load(rec);S.layers.push(rec);R[rec.id].fit();save();
+      await dbDel('files','orphan-png-'+base);
+    }catch(e){ await dbDel('files',rec.id); await dbDel('files',rec.id+'.pgw'); B.fail(base+': '+e.message); }
+    finally{ B.end('imp:'+rec.id); }
+  }
+
+  for(const f of others){
+    const ext=f.name.split('.').pop().toLowerCase();
+    const t={type:/^tiff?$/.test(ext)?'tif':(ext=='kml'||ext=='kmz'?'kml':'?'),file:f};
+    if(t.type=='?'){B.fail('Formato não suportado: '+f.name,true);continue}
+    const rec={id:'l'+Date.now()+Math.random().toString(36).slice(2,6),name:f.name.replace(/\.[^.]+$/,''),type:t.type,on:true,opacity:1};
+    B.start('imp:'+rec.id,'Importando '+f.name+'…',true);
+    try{
+      if(t.type=='tif'){await dbPut('files',rec.id,f)}
+      else if(t.type=='kml'){
+        if(ext=='kml')await dbPut('files',rec.id,await f.text());
+        else{const z=await JSZip.loadAsync(f),ns=Object.keys(z.files),n=ns.find(n=>/(^|\/)doc\.kml$/i.test(n))||ns.find(n=>/\.kml$/i.test(n));if(!n)throw Error('KMZ sem arquivo KML');await dbPut('files',rec.id,await z.files[n].async('string'))}
+      }
+      await load(rec);S.layers.push(rec);R[rec.id].fit();save();
+    }catch(e){ await dbDel('files',rec.id); B.fail(f.name+': '+e.message); }
+    finally{ B.end('imp:'+rec.id); }
+  }
+  renderPanel();
 }
 ['#fi','#fp','#fk'].forEach(q=>$(q).onchange=async e=>{await imp([...e.target.files]);e.target.value=''});
+
 function renderPanel(){
   $('#ll').innerHTML=BASEROW()+(S.layers.length?S.layers.map(r=>{
     const type=r.type=='tif'?'GeoTIFF':r.type=='png'?(r.utmInfo?'PNG+PGW · UTM '+r.utmInfo.zone+(r.utmInfo.south?'S':'N'):'PNG+PGW'):'KML/KMZ';
     const zoneBtn=(r.type=='png'&&r.utmInfo)?`<button class="x zone-btn" data-a="zone" title="Mudar zona UTM">${r.utmInfo.zone}${r.utmInfo.south?'S':'N'}⚙</button>`:'';
     return `<div class="ly" data-id="${r.id}"><input type="checkbox" data-a="on" ${r.on?'checked':''} aria-label="Visível"><div class="nm" data-a="fit"><b>${esc(r.name)}</b><small>${type}</small></div>${(r.type=='tif'||r.type=='png')?`<input type="range" data-a="op" min="0" max="100" value="${Math.round(r.opacity*100)}" aria-label="Opacidade">`:''}${zoneBtn}<button class="x" data-a="del" aria-label="Remover">✕</button></div>`;
-  }).join(''):'<p class="mut">Nenhuma camada. Importe um mapa GeoTIFF (.tif/.tiff), PNG+PGW ou um arquivo KML/KMZ.</p>');
+  }).join(''):'<p class="mut">Nenhuma camada. Importe um mapa GeoTIFF, PNG+PGW ou KML/KMZ.</p>');
+  renderPending();
 }
 $('#ll').addEventListener('input',e=>{const a=e.target.dataset.a,id=e.target.closest('.ly').dataset.id,r=S.layers.find(x=>x.id==id),o=R[id];if(a=='op'&&o){o.setOp(e.target.value/100);clearTimeout(save.t);save.t=setTimeout(save,400)}if(a=='on'){r.on=e.target.checked;o&&(r.on?o.show():o.hide());save()}});
 $('#ll').addEventListener('click',async e=>{
@@ -547,6 +618,7 @@ $('#ll').addEventListener('click',async e=>{
   if(a.dataset.a=='del'&&confirm('Remover esta camada e seu arquivo salvo?')){o&&o.hide();delete R[id];S.layers=S.layers.filter(x=>x.id!=id);await dbDel('files',id);await dbDel('files',id+'.pgw');save();renderPanel()}
 });
 $('#ly').onclick=()=>{renderPanel();$('#sheet').classList.remove('open');$('#panel').classList.toggle('open')};
+
 const dms=(v,p,n)=>{const h=v<0?n:p;v=Math.abs(v);const d=v|0,m=((v-d)*60)|0,s=((v-d)*60-m)*60;return`${d}°${String(m).padStart(2,'0')}′${s.toFixed(2).padStart(5,'0')}″${h}`};
 function fmt(ll){const f=+S.fmt;if(f==0)return ll.lat.toFixed(6)+', '+ll.lng.toFixed(6);if(f==1)return dms(ll.lat,'N','S')+' '+dms(ll.lng,'E','W');const z=Math.floor((ll.lng+180)/6)+1,s=ll.lat<0,q=proj4(WGS,`+proj=utm +zone=${z}${s?' +south':''} +datum=WGS84 +units=m`,[ll.lng,ll.lat]);return`${z}${s?'S':'N'} ${Math.round(q[0])} E ${Math.round(q[1])} N`}
 $('#cf').onchange=e=>{S.fmt=+e.target.value;upd();save()};$('#c').onclick=()=>{S.fmt=(S.fmt+1)%3;$('#cf').value=S.fmt;upd();save()};
@@ -613,6 +685,7 @@ $('#bt').onclick=()=>setEco(!eco);
  $('#cf').value=S.fmt;document.body.classList.toggle('nolbl',!S.labels);$('#lb').classList.toggle('on',S.labels);
  if(S.view)map.setView(S.view.c,S.view.z,{animate:false});upd();$('#attr').hidden=!S.base;if(S.base)base.addTo(map);if(S.eco)setEco(true,true);
  for(const r of S.layers){try{await load(r)}catch(e){B.fail(r.name+': '+e.message)}}
+ renderPending();
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script></body></html>
