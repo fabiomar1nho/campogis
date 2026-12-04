@@ -93,6 +93,14 @@ addEventListener('error',ev=>{try{ev.preventDefault()}catch{}softErr(ev.error||e
 addEventListener('unhandledrejection',ev=>{try{ev.preventDefault()}catch{}softErr(ev.reason)});
 if(typeof L==='undefined'){$('#fatal').hidden=false;return}
 const lib=(ok,n)=>{if(!ok)throw Error(n+' indisponível offline: abra o app uma vez com internet')};
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}return null};
+const crashed=LS('cg_run')==='1';let crashN=+(LS('cg_crash')||0),stable=false;
+if(crashed){crashN++;LS('cg_crash',String(crashN))}
+LS('cg_run','1');
+addEventListener('pagehide',()=>LS('cg_run',null));
+document.addEventListener('visibilitychange',()=>LS('cg_run',document.hidden?null:'1'));
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const MAXMP=IOS?30:100,BUDMP=IOS?48:200,WARNMP=IOS?12:40;
 /* ---------- armazenamento (IndexedDB com fallback em memória) ---------- */
 const mem=new Map();let dbWarned=false;
 const DB=new Promise(res=>{try{const r=indexedDB.open('campogis-db-v2',1);r.onupgradeneeded=()=>{r.result.createObjectStore('files');r.result.createObjectStore('state')};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch{res(null)}});
@@ -103,22 +111,40 @@ async function dbPut(s,k,v){try{await idb(s,'readwrite',o=>o.put(v,k));mem.delet
 async function dbDel(s,k){mem.delete(s+'|'+k);try{await idb(s,'readwrite',o=>o.delete(k))}catch{}}
 let S={layers:[],view:null,fmt:0,labels:true,base:true,eco:false,utm:''},R={},V={},eco=false,cur=null,sel={h:[],i:0},insS=null,lastInsp=null;
 const WGS='+proj=longlat +datum=WGS84 +no_defs',utmDef=z=>`+proj=utm +zone=${parseInt(z)} ${/S$/i.test(z)?'+south ':''}+datum=WGS84 +units=m +no_defs`;
-const map=L.map('map',{zoomControl:false,attributionControl:false,zoomSnap:.5,minZoom:2,maxZoom:23,center:[-15,-52],zoom:4});
+const map=L.map('map',{zoomControl:false,attributionControl:false,zoomSnap:.5,minZoom:2,maxZoom:21,center:[-15,-52],zoom:4});
 const mkPane=(n,z)=>{const p=map.getPane(n)||map.createPane(n);if(z!=null)p.style.zIndex=z;return p};
 mkPane('hl',640);mkPane('labels',650);
-const save=()=>{try{const c=map.getCenter();S.view={c:[c.lat,c.lng],z:map.getZoom()};dbPut('state','app',S)}catch(e){softErr(e)}};
+const save=()=>{try{if(stable){const c=map.getCenter();S.view={c:[c.lat,c.lng],z:map.getZoom()}}dbPut('state','app',S)}catch(e){softErr(e)}};
 function applyOrder(){S.layers.forEach((l,i)=>mkPane((l.type=='png'?'p_':'k_')+l.id,250+Math.min(i,330)))}
 /* ---------- PNG + PGW ---------- */
+const MERC=L.Projection.SphericalMercator;
+const PngGrid=L.GridLayer.extend({
+ initialize(img,bounds,o){L.GridLayer.prototype.initialize.call(this,o);this.img=img;this.nw=MERC.project(bounds.getNorthWest());this.se=MERC.project(bounds.getSouthEast())},
+ createTile(co,done){const c=document.createElement('canvas'),sz=this.getTileSize(),k=eco?1:Math.min(window.devicePixelRatio||1,2);c.width=Math.round(sz.x*k);c.height=Math.round(sz.y*k);
+  try{const bd=this._tileCoordsToBounds(co),a=MERC.project(bd.getNorthWest()),z=MERC.project(bd.getSouthEast()),W=this.img.naturalWidth,H=this.img.naturalHeight,mw=this.se.x-this.nw.x,mh=this.nw.y-this.se.y,
+   sx0=(a.x-this.nw.x)/mw*W,sx1=(z.x-this.nw.x)/mw*W,sy0=(this.nw.y-a.y)/mh*H,sy1=(this.nw.y-z.y)/mh*H,
+   cx0=Math.max(0,sx0),cx1=Math.min(W,sx1),cy0=Math.max(0,sy0),cy1=Math.min(H,sy1);
+   if(cx1>cx0&&cy1>cy0){const f=c.width/(sx1-sx0),g=c.height/(sy1-sy0),ctx=c.getContext('2d');ctx.imageSmoothingEnabled=f<1;if(f<1)ctx.imageSmoothingQuality='high';
+    ctx.drawImage(this.img,cx0,cy0,cx1-cx0,cy1-cy0,(cx0-sx0)*f,(cy0-sy0)*g,(cx1-cx0)*f,(cy1-cy0)*g)}}catch(e){softErr(e)}
+  setTimeout(()=>done(null,c),0);return c}});
 class Png{
- constructor(r){this.rec=r;this.k='r:'+r.id}
- async init(){const f=await dbGet('files',this.rec.id);if(!f||!f.png)throw Error('PNG não encontrado no armazenamento local');this.url=URL.createObjectURL(f.png);this.bounds=L.latLngBounds(this.rec.bb);this.pane='p_'+this.rec.id;mkPane(this.pane)}
- show(){this.on=true;if(this.ov)return;B.start(this.k,'Renderizando '+this.rec.name+'…',true);
-  this.ov=L.imageOverlay(this.url,this.bounds,{pane:this.pane,opacity:this.rec.opacity,interactive:false}).addTo(map);
-  this.ov.once('load',()=>B.end(this.k));this.ov.once('error',()=>{B.end(this.k);B.fail('Não foi possível exibir '+this.rec.name+' (PNG inválido)')})}
- hide(){this.on=false;B.end(this.k);if(this.ov){this.ov.remove();this.ov=null}}
- setOp(v){this.rec.opacity=v;this.ov&&this.ov.setOpacity(v)}
+ constructor(r){this.rec=r;this.k='r:'+r.id;this.mp=((r.w*r.h)||0)/1e6}
+ async init(){const f=await dbGet('files',this.rec.id);if(!f||!f.png)throw Error('PNG não encontrado no armazenamento local');this.blob=f.png;this.bounds=L.latLngBounds(this.rec.bb);this.pane='p_'+this.rec.id;mkPane(this.pane)}
+ show(){this.on=true;if(this.gl||this.loading)return;
+  const tot=Object.values(R).reduce((t,o)=>t+(o!==this&&o.on&&o.mp?o.mp:0),0)+this.mp;
+  if(tot>BUDMP){this.on=false;this.rec.on=false;renderAll();B.fail('Memória insuficiente para exibir este mapa ('+this.mp.toFixed(1)+' MP) junto com os outros. Desligue outro mapa PNG antes.',true);return}
+  this.loading=true;B.start(this.k,'Renderizando '+this.rec.name+'…',true);
+  const im=this.img=new Image();im.decoding='async';
+  im.onload=async()=>{try{if(im.decode)await im.decode()}catch{}this.loading=false;if(!this.on||this.img!==im)return;
+   this.gl=new PngGrid(im,this.bounds,{pane:this.pane,opacity:this.rec.opacity,bounds:this.bounds,tileSize:256,updateWhenIdle:true,updateWhenZooming:false,keepBuffer:1,maxZoom:21}).addTo(map);
+   this.gl.once('load',()=>B.end(this.k));setTimeout(()=>B.end(this.k),1500)};
+  im.onerror=()=>{this.loading=false;this.on=false;B.end(this.k);B.fail('Não foi possível decodificar '+this.rec.name+' (PNG inválido ou grande demais para este aparelho)')};
+  this.url=URL.createObjectURL(this.blob);im.src=this.url}
+ hide(){this.on=false;this.loading=false;B.end(this.k);if(this.gl){this.gl.remove();this.gl=null}
+  if(this.img){this.img.onload=this.img.onerror=null;this.img.src='';this.img=null}if(this.url){try{URL.revokeObjectURL(this.url)}catch{}this.url=null}}
+ setOp(v){this.rec.opacity=v;this.gl&&this.gl.setOpacity(v)}
  fit(){map.fitBounds(this.bounds)}
- destroy(){this.hide();try{URL.revokeObjectURL(this.url)}catch{}}
+ destroy(){this.hide()}
 }
 /* ---------- KML / KMZ ---------- */
 const ll_=c=>[c[1],c[0]];
@@ -135,7 +161,7 @@ class Kml{
   lib(typeof toGeoJSON!='undefined','Biblioteca KML');
   const dom=new DOMParser().parseFromString(await dbGet('files',this.rec.id),'text/xml');if(dom.querySelector('parsererror'))throw Error('KML corrompido ou inválido');
   const gj=toGeoJSON.kml(dom);if(!gj.features.length)throw Error('KML sem feições (pontos, linhas ou polígonos)');
-  const pn=mkPane('k_'+this.rec.id),rd=L.canvas({pane:pn,padding:.5}),pt={color:'#fff',weight:3,fillColor:'#e8590c',fillOpacity:1,radius:9},bs={pane:pn,renderer:rd,interactive:false};
+  const pn=mkPane('k_'+this.rec.id),rd=L.canvas({pane:pn,padding:.1}),pt={color:'#fff',weight:3,fillColor:'#e8590c',fillOpacity:1,radius:9},bs={pane:pn,renderer:rd,interactive:false};
   this.g=L.geoJSON(gj,{...bs,pointToLayer:(f,ll)=>{const c=L.circleMarker(ll,{...pt,...bs});this.cs.set(ll.lat.toFixed(6)+','+ll.lng.toFixed(6),c);return c},
    style:f=>{const p=f.properties||{},t=f.geometry&&f.geometry.type||'';if(/Point/.test(t))return pt;if(/Line/.test(t))return{color:p.stroke||'#0b5fff',weight:Math.max(3,p['stroke-width']||3)};return{color:p.stroke||'#b3261e',weight:3,fillColor:p.fill||'#f6c744',fillOpacity:p['fill-opacity']??.3}}});
   this.lb=L.layerGroup();this.vg=L.layerGroup();
@@ -169,7 +195,7 @@ function declutter(){try{const sz=map.getSize(),M=80,items=[],occ=[],grid=new Ma
  S.layers.filter(l=>l.type=='kml'&&l.on&&R[l.id]).reverse().forEach(l=>{const o=R[l.id];for(const r of o.recs){if(r.k!='pt')continue;const q=map.latLngToContainerPoint(r.p);
   if(!(q.x>-M&&q.y>-M&&q.x<sz.x+M&&q.y<sz.y+M)){if(r.lm){o.lb.removeLayer(r.lm);r.lm=null;r._p=null}continue}
   add([q.x-12,q.y-12,q.x+12,q.y+12]);if(r.vm)add([q.x-31,q.y-11,q.x-9,q.y+11]);
-  if(r.name&&S.labels){if(!r.lm){r.lm=L.marker(r.p,{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'lbl r',html:'<span>'+esc(r.name)+'</span>',iconSize:[0,0]})}).addTo(o.lb);r._p='r'}items.push({r,q})}}});
+  if(r.name&&S.labels&&items.length<400){if(!r.lm){r.lm=L.marker(r.p,{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'lbl r',html:'<span>'+esc(r.name)+'</span>',iconSize:[0,0]})}).addTo(o.lb);r._p='r'}items.push({r,q})}else if(r.lm){o.lb.removeLayer(r.lm);r.lm=null;r._p=null}}});
  for(const it of items){const w=tw(it.r.name)+6,h=18,x=it.q.x,y=it.q.y,cs=[['r',x+14,y-9],['l',x-14-w,y-9],['t',x-w/2,y-12-h],['b',x-w/2,y+12]];let ok=false;
   for(const[n,a,b]of cs){const bx=[a,b,a+w,b+h];if(!clash(bx)){place(it.r,n);add(bx);ok=true;break}}
   if(!ok)place(it.r,null)}}catch(e){softErr(e)}}
@@ -233,7 +259,7 @@ async function impKml(files){for(const f of files){const ext=f.name.split('.').p
   else if(ext=='kmz'){lib(typeof JSZip!='undefined','Biblioteca KMZ');const z=await JSZip.loadAsync(f),ns=Object.keys(z.files),n=ns.find(n=>/(^|\/)doc\.kml$/i.test(n))||ns.find(n=>/\.kml$/i.test(n));if(!n)throw Error('KMZ sem arquivo KML');await dbPut('files',rec.id,await z.files[n].async('string'))}
   else throw Error(/^tiff?$/.test(ext)?'GeoTIFF não é mais suportado (use PNG + PGW)':'formato não suportado');
   await load(rec);S.layers.push(rec);applyOrder();R[rec.id].fit();save();renderAll()}catch(e){await dbDel('files',rec.id);B.fail(f.name+': '+(e.message||e))}finally{B.end('imp:'+rec.id)}}}
-const dims=b=>new Promise((res,rej)=>{const u=URL.createObjectURL(b),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);res({w:i.naturalWidth,h:i.naturalHeight})};i.onerror=()=>{URL.revokeObjectURL(u);rej(Error('PNG corrompido ou não pôde ser decodificado'))};i.src=u});
+async function pngDims(f){const d=new DataView(await f.slice(0,24).arrayBuffer());return{w:d.getUint32(16),h:d.getUint32(20)}}
 function askUtm(nf){const ce=pos?pos.ll:map.getCenter(),d=S.utm||(Math.floor((ce.lng+180)/6)+1)+(nf>9.33e6||ce.lat<0?'S':'N');let v=null;
  try{v=prompt('As coordenadas do .pgw estão em UTM, mas o arquivo não informa a zona. Informe a zona (ex.: 24S ou 22N):',d)}catch{}
  const m=v&&v.trim().match(/^(\d{1,2})\s*([NSns])$/);if(!m||+m[1]<1||+m[1]>60)throw Error('Zona UTM não informada ou inválida (use o formato 24S ou 22N)');return S.utm=(+m[1])+m[2].toUpperCase()}
@@ -242,13 +268,13 @@ async function impPair(o){const rec={id:newId(),name:o.n,type:'png',on:true,opac
   const txt=await o.pgw.text(),n=txt.split(/\r?\n|\r/).map(x=>x.trim()).filter(Boolean).map(x=>Number(x.replace(',','.')));
   if(n.length<6||n.slice(0,6).some(isNaN))throw Error(o.pgw.name+' inválido: esperadas 6 linhas numéricas');
   const[pa,pd,pb,pe,pc,pf]=n;if(Math.abs(pd)>1e-9||Math.abs(pb)>1e-9)throw Error('Mapa com rotação (linhas 2 e 3 do .pgw diferentes de 0) não é suportado');
-  const im=await dims(o.png),x0=pc-pa/2,x1=x0+pa*im.w,y0=pf-pe/2,y1=y0+pe*im.h;let a,b,utm=null;
+  const im=await pngDims(o.png),mp=im.w*im.h/1e6;if(!(im.w>0&&im.h>0))throw Error('PNG inválido (cabeçalho sem dimensões)');if(mp>MAXMP)throw Error(`PNG muito grande (${mp.toFixed(0)} MP). O limite neste aparelho é ${MAXMP} MP: recorte ou reduza a imagem e ajuste o .pgw.`);const x0=pc-pa/2,x1=x0+pa*im.w,y0=pf-pe/2,y1=y0+pe*im.h;let a,b,utm=null;
   if(Math.abs(x0)<=180&&Math.abs(x1)<=180&&Math.abs(y0)<=90&&Math.abs(y1)<=90){a=[y1,x0];b=[y0,x1]}
   else{lib(typeof proj4!='undefined','Biblioteca de projeção');utm=askUtm(pf);const d=utmDef(utm),p=proj4(d,WGS,[x0,y1]),q=proj4(d,WGS,[x1,y0]);a=[p[1],p[0]];b=[q[1],q[0]]}
   if(![...a,...b].every(isFinite)||Math.abs(a[0])>90||Math.abs(b[0])>90||Math.abs(a[1])>180||Math.abs(b[1])>180)throw Error('Coordenadas do .pgw fora dos limites geográficos');
   const bd=L.latLngBounds(a,b);rec.bb=[[bd.getSouth(),bd.getWest()],[bd.getNorth(),bd.getEast()]];rec.utm=utm;rec.w=im.w;rec.h=im.h;
   await dbPut('files',rec.id,{png:o.png,pgw:txt,bb:rec.bb,w:im.w,h:im.h});
-  await load(rec);S.layers.push(rec);applyOrder();R[rec.id].fit();save();renderAll()}catch(e){await dbDel('files',rec.id);B.fail(e.message||String(e))}finally{B.end(k)}}
+  await load(rec);S.layers.push(rec);applyOrder();R[rec.id].fit();save();renderAll();if(mp>WARNMP)setTimeout(()=>B.fail(`Imagem grande (${mp.toFixed(0)} MP). Se o app travar, use um recorte menor.`,true),600)}catch(e){await dbDel('files',rec.id);B.fail(e.message||String(e))}finally{B.end(k)}}
 async function impMaps(files){const g=new Map(),bad=[],warn=[];
  for(const f of files){const m=f.name.match(/^(.*)\.([^.]+)$/);if(!m){bad.push(f.name);continue}const e=m[2].toLowerCase(),k=m[1].toLowerCase(),o=g.get(k)||{n:m[1]};
   if(e=='png')o.png=f;else if(e=='pgw')o.pgw=f;else{bad.push(f.name);continue}g.set(k,o)}
@@ -342,7 +368,7 @@ async function tileGet(url){const c=await caches.open(TC);let r=await c.match(ur
  try{r=await fetch(url,{mode:'cors',signal:ac.signal});if(!r.ok)return null;c.put(url,r.clone()).then(async()=>{if(++np%100==0){const ks=await c.keys();if(ks.length>6000)ks.slice(0,ks.length-6000).forEach(k=>c.delete(k))}}).catch(()=>{});return await r.blob()}finally{clearTimeout(tm)}}
 const Base=L.TileLayer.extend({createTile(co,done){const img=document.createElement('img');img.alt='';const url=this.getTileUrl(co),ok=()=>done(null,img);
  tileGet(url).then(b=>{if(b){const u=URL.createObjectURL(b);img.onload=()=>{URL.revokeObjectURL(u);ok()};img.onerror=ok;img.src=u}else ok()}).catch(()=>{if(navigator.onLine){img.onload=ok;img.onerror=ok;img.src=url}else ok()});return img}});
-const base=new Base('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:23,keepBuffer:2,updateWhenIdle:true});
+const base=new Base('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:21,keepBuffer:1,updateWhenIdle:true});
 base.on('loading',()=>B.start('tiles','Carregando mapa base…',false));base.on('load',()=>B.end('tiles'));
 function setBase(v){S.base=v;if(!v)B.end('tiles');v?base.addTo(map):base.remove();$('#attr').hidden=!v;save()}
 function setEco(v,quiet){eco=v;S.eco=v;$('#bt').classList.toggle('eco',v);$('#bt').setAttribute('aria-pressed',v);$('#eco').hidden=!v;
@@ -355,6 +381,8 @@ $('#bt').onclick=()=>setEco(!eco);
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch{}
   try{const s=await dbGet('state','app');if(s&&typeof s=='object')S=Object.assign(S,s);V=(await dbGet('state','visits'))||{}}catch{}
   if(!Array.isArray(S.layers))S.layers=[];
+  if(crashed){S.layers.forEach(l=>l.on=false);if(crashN>=2){S.base=false;S.view=null}else if(S.view&&S.view.z>14)S.view.z=14;
+   setTimeout(()=>B.fail('O app foi interrompido na última vez (provável falta de memória). Camadas desativadas por segurança: ligue-as uma a uma em 🗺️ e ≡.',true),700)}
   const old=S.layers.filter(l=>l.type!='png'&&l.type!='kml');
   if(old.length){S.layers=S.layers.filter(l=>l.type=='png'||l.type=='kml');old.forEach(l=>dbDel('files',l.id));setTimeout(()=>B.fail('Camadas GeoTIFF antigas foram removidas. Use PNG + PGW.',true),800)}
   $('#cf').value=S.fmt;document.body.classList.toggle('nolbl',!S.labels);$('#lb').classList.toggle('on',S.labels);
@@ -362,7 +390,7 @@ $('#bt').onclick=()=>setEco(!eco);
   upd();applyOrder();renderAll();
   $('#attr').hidden=!S.base;if(S.base)base.addTo(map);if(S.eco)setEco(true,true);
   for(const r of S.layers){try{await load(r)}catch(e){B.fail(r.name+': '+(e.message||e))}}
-  dec()
+  dec();setTimeout(()=>{stable=true;crashN=0;LS('cg_crash',null)},6000)
  }catch(e){softErr(e)}
  try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}catch{}
 })();
