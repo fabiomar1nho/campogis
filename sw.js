@@ -1,4 +1,4 @@
-const V='campogis-v9',
+const V='campogis-v10',
 SHELL=['./','./index.html','./manifest.json','./icon.svg','./icons/apple-touch-icon.png','./icons/favicon-32.png','./icons/icon-72.png','./icons/icon-96.png','./icons/icon-128.png','./icons/icon-144.png','./icons/icon-152.png','./icons/icon-180.png','./icons/icon-192.png','./icons/icon-384.png','./icons/icon-512.png'],
 LIBS=['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js','https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js','https://cdn.jsdelivr.net/npm/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'],
 OFF='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CampoGIS</title><body style="background:#121212;color:#eee;font:16px system-ui;padding:24px"><h2>CampoGIS</h2><p>O app ainda não foi guardado para uso offline neste aparelho. Conecte-se à internet uma vez, abra o CampoGIS e aguarde alguns segundos.</p>';
