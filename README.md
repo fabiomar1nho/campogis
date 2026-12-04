@@ -143,4 +143,5 @@ Abra uma *issue* em <https://github.com/fabiomar1nho/campogis/issues> com aparel
 
 ## Licença
 
-A definir. Enquanto não houver arquivo `LICENSE`, todos os direitos permanecem com o autor. As bibliotecas de terceiros mantêm suas licenças.
+GNU GENERAL PUBLIC LICENSE
+ Version 3, 29 June 2007
