@@ -19,12 +19,14 @@
 :root{color-scheme:dark;--bg:#0b0e10;--fg:#eef1ec;--sf:#14191cf2;--ln:#dfe6dc;--ac:#5fe39a;--ac2:#06150d;--mut:#9aa396;--mb:#121212}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;font:600 15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--fg);background:var(--mb);overscroll-behavior:none}
-#map{position:fixed;inset:0;background:var(--mb)}
-.fl{position:fixed;z-index:1000;background:var(--sf);border:2px solid var(--ln);color:var(--fg)}
+#app{position:fixed;inset:0;margin:auto;width:min(100vw,calc(100vh*9/16));height:min(100vh,calc(100vw*16/9));aspect-ratio:9/16;background:var(--mb);overflow:hidden;contain:layout paint}
+@supports (height:100dvh){#app{width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9))}}
+#map{position:absolute;inset:0;background:var(--mb)}
+.fl{position:absolute;z-index:1000;background:var(--sf);border:2px solid var(--ln);color:var(--fg)}
 #bar{top:calc(env(safe-area-inset-top,0px) + 8px);left:calc(env(safe-area-inset-left,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);border-radius:12px;min-height:52px;padding:6px 12px;display:flex;align-items:center;gap:12px;font-variant-numeric:tabular-nums}
 #c{flex:1;font-size:16px;font-weight:800;cursor:pointer;min-height:48px;display:flex;align-items:center}
 #net,#eco{padding:4px 8px;border-radius:8px;font-size:12px;font-weight:800;background:var(--ac);color:var(--ac2)}#net.off{background:#b3261e;color:#fff}#eco{background:#ffb300;color:#1a1200}
-#fab,#fabL{position:fixed;z-index:1000;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;max-height:calc(100% - 150px);overflow-y:auto;overscroll-behavior:contain;padding:2px}#fab{right:calc(env(safe-area-inset-right,0px) + 8px)}#fabL{left:calc(env(safe-area-inset-left,0px) + 8px)}
+#fab,#fabL{position:absolute;z-index:1000;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;max-height:calc(100% - 150px);overflow-y:auto;overscroll-behavior:contain;padding:2px}#fab{right:calc(env(safe-area-inset-right,0px) + 8px)}#fabL{left:calc(env(safe-area-inset-left,0px) + 8px)}
 .b{position:static;width:52px;height:52px;border-radius:12px;font:800 22px system-ui;cursor:pointer;padding:0}.b.on{background:var(--ac);color:var(--ac2)}.b.eco{border-color:#ffb300;color:#ffb300;background:#2a2000}
 .dr{left:0;right:0;bottom:0;max-height:66%;overflow:auto;border-radius:18px 18px 0 0;border-width:2px 0 0;padding:6px 16px calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateY(110%);transition:transform .2s,visibility 0s linear .2s;max-width:640px;margin:auto;visibility:hidden}
 .dr.open{transform:none;visibility:visible;transition:transform .2s,visibility 0s}.grab{width:44px;height:5px;border-radius:3px;background:var(--mut);margin:4px auto 10px}
@@ -35,43 +37,44 @@ table{width:100%;border-collapse:collapse;margin:6px 0}td{padding:7px 4px;border
 .desc{margin:8px 0;font-weight:500;overflow-wrap:anywhere}.desc a{color:var(--ac)}
 .btn,button,select{font:inherit;font-weight:800;color:var(--fg);background:var(--sf);border:2px solid var(--ln);border-radius:12px;min-height:48px;padding:0 14px}
 .pri{display:flex;width:100%;align-items:center;justify-content:center;min-height:56px;background:var(--ac);color:var(--ac2);border-color:var(--ac);font-size:17px;cursor:pointer;margin-top:6px}
-.vb{display:flex;flex-direction:column;width:100%;align-items:center;justify-content:center;min-height:56px;font-size:17px;margin-top:6px;background:transparent;color:var(--ac);border-color:var(--ac);cursor:pointer}.vb small{font-size:12px;font-weight:500}.vb.ok{background:#2e7d32;color:#fff;border-color:#2e7d32}.vb[hidden],.chips[hidden],#sback[hidden]{display:none}
+.vb{display:flex;flex-direction:column;width:100%;align-items:center;justify-content:center;min-height:56px;font-size:17px;margin-top:6px;background:transparent;color:var(--ac);border-color:var(--ac);cursor:pointer}.vb small{font-size:12px;font-weight:500}.vb.ok{background:#2e7d32;color:#fff;border-color:#2e7d32}[hidden]{display:none!important}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px}
 .hint{color:var(--mut);font-weight:500;margin:6px 0 8px;font-size:13px}
 .ly{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;min-height:60px;padding:4px 0;border-bottom:1px solid #8884}.ly .nm{flex:1;min-width:0;cursor:pointer}.ly b,.og b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ly small,.mut{color:var(--mut);font-weight:500}
 .ly input[type=checkbox]{width:30px;height:30px;accent-color:var(--ac)}.acts{flex:1 1 100%;display:flex;gap:8px;justify-content:flex-end}.mv,.x{width:48px;padding:0;font-size:18px}.mv:disabled{opacity:.3}
-.og{display:flex;align-items:center;gap:8px;min-height:52px;border-bottom:1px solid #8884}.og b{flex:1;min-width:0}
 .rgw{flex:1 1 100%;display:flex;align-items:center;gap:10px;font-weight:500;color:var(--mut)}.rgw input{flex:1;accent-color:var(--ac);height:48px}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 56px 10px 0}.chip{flex:none;min-height:48px;max-width:75%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.chip small{color:var(--mut);font-weight:500}.chip.on{background:var(--ac);color:var(--ac2);border-color:var(--ac)}.chip.on small{color:var(--ac2)}
+.pkh{color:var(--mut);font-weight:600;margin:2px 56px 8px 0;font-size:13px}.pkl{display:flex;flex-direction:column;gap:8px;margin:0 0 8px}
+.pk{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;text-align:left;padding:6px 12px;cursor:pointer}.pk.on{border-color:#00e5ff;background:#06232a}
+.pk .bd{flex:none;font-size:12px;padding:3px 8px;border-radius:999px;background:#2a3338;white-space:nowrap}.pk.on .bd{background:#00e5ff;color:#001418}
+.pk .tx{min-width:0;flex:1}.pk b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pk small{color:var(--mut);font-weight:500}
+.pks{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:48px;margin:0 0 8px;text-align:left}.pks small{color:var(--ac);font-weight:700;flex:none}.chip{flex:none;min-height:48px;max-width:75%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.chip small{color:var(--mut);font-weight:500}.chip.on{background:var(--ac);color:var(--ac2);border-color:var(--ac)}.chip.on small{color:var(--ac2)}
 .fch{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px}
 .it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:52px;margin:0 0 6px;border-left-width:5px;cursor:pointer}.it.ok{border-left-color:#2e7d32}.it.pd{border-left-color:#ffb300}.it .ic{font-size:20px}.it .tx{min-width:0;flex:1}.it b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.it small{color:var(--mut);font-weight:500}
 .more{width:100%;min-height:48px;margin:2px 0 8px}
-#toast{position:fixed;z-index:2000;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);transform:translateX(-50%);max-width:90%;background:#10130f;color:#fff;padding:12px 16px;border-radius:12px;font-weight:700}
-.lbl{background:none;border:0}.lbl span{position:absolute;white-space:nowrap;font:800 13px system-ui;color:#111;text-shadow:-1.5px 0 #fff,1.5px 0 #fff,0 -1.5px #fff,0 1.5px #fff,-1px -1px #fff,1px 1px #fff,-1px 1px #fff,1px -1px #fff;pointer-events:none}
+#toast{position:absolute;z-index:2000;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);transform:translateX(-50%);max-width:90%;background:#10130f;color:#fff;padding:12px 16px;border-radius:12px;font-weight:700}
+.lbl{background:none;border:0}.lbl span{position:absolute;white-space:nowrap;font:800 13px system-ui;color:#111;text-shadow:-1.5px 0 #fff,1.5px 0 #fff,0 -1.5px #fff,0 1.5px #fff;pointer-events:none}
 .lbl.r span{left:14px;top:-9px}.lbl.l span{right:14px;top:-9px}.lbl.t span{left:0;bottom:12px;transform:translateX(-50%)}.lbl.b span{left:0;top:12px;transform:translateX(-50%)}.lbl.hid{visibility:hidden}body.nolbl .lbl{display:none}
 .vis{background:none;border:0}.vis span{position:absolute;left:-30px;top:-10px;font-size:16px;line-height:20px;pointer-events:none}
-#busy{position:fixed;z-index:1001;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);max-width:calc(100% - 32px);display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:#121212e6;border:1px solid #ffffff40;color:#f2f2f2;font-size:13px;font-weight:700;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s;pointer-events:none;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#busy{position:absolute;z-index:1001;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);max-width:calc(100% - 32px);display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:#121212e6;border:1px solid #ffffff40;color:#f2f2f2;font-size:13px;font-weight:700;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s;pointer-events:none}
 #busy.show{opacity:1;visibility:visible}#busy.err{border-color:#ff6b5e;border-radius:14px;pointer-events:auto}#busy.err.wr{border-color:#ffb300}
 #bm{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .sp{width:14px;height:14px;border:2.5px solid #ffffff40;border-top-color:var(--ac);border-radius:50%;animation:sp .8s linear infinite;flex:none}
 .wi{display:none;color:#ff6b5e;font-size:16px;flex:none}#busy.err.wr .wi{color:#ffb300}#busy.err .sp{display:none}#busy.err .wi{display:inline}
 @keyframes sp{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.sp{animation-duration:2.4s}}
-#attr{position:fixed;z-index:900;left:calc(env(safe-area-inset-left,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 6px);padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;border:1px solid #fff3;background:#000b;color:#ddd;pointer-events:none}
 #fatal{position:fixed;inset:0;z-index:3000;background:#121212;color:#eee;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:28px;text-align:center}#fatal[hidden]{display:none}
 </style></head><body>
-<div id="map"></div>
+<div id="app"><div id="map"></div>
 <div id="bar" class="fl"><div id="c" title="Toque para trocar o formato">—</div><span id="a">GPS —</span><span id="eco" hidden>ECO</span><span id="net">ONLINE</span></div>
 <div id="busy" role="status" aria-live="polite"><i class="sp"></i><b class="wi">⚠</b><span id="bm"></span></div>
 <div id="fabL"><button class="b fl" id="mb" aria-label="Mapas Base (PNG + PGW)" title="Mapas Base (PNG + PGW)">🗺️</button></div>
 <div id="fab"><button class="b fl" id="zi" aria-label="Aumentar zoom">+</button><button class="b fl" id="zo" aria-label="Diminuir zoom">−</button><button class="b fl" id="gp" aria-label="Centralizar GPS">◎</button><button class="b fl on" id="lb" aria-label="Rótulos">Aa</button><button class="b fl" id="bt" aria-label="Modo economia de bateria" aria-pressed="false">🔋</button><button class="b fl" id="ly" aria-label="Feições e Camadas (KML / KMZ)" title="Feições e Camadas (KML / KMZ)">≡</button></div>
 <div id="side" class="fl sb"><div class="sbh"><h2>Mapas Base <small>(PNG + PGW)</small></h2><button class="cl" id="sbx" aria-label="Fechar">✕</button></div><div id="sp"></div></div>
-<div id="sheet" class="fl dr"><div class="grab"></div><button class="cl" id="sx" aria-label="Fechar">✕</button><button class="btn" id="sback" hidden>← Lista da camada</button><div id="chips" class="chips" hidden></div><h2 id="st"></h2><table id="tb"></table><div class="desc" id="ds"></div><button class="vb" id="vb" hidden></button><button class="pri" id="cp">📋 COPIAR DESCRIÇÃO</button></div>
-<div id="panel" class="fl dr"><div class="grab"></div><button class="cl" id="px" aria-label="Fechar">✕</button><h2>Feições e Camadas <small>(KML / KMZ)</small></h2><div id="tp"></div>
-<div class="row"><span>Coordenadas</span><select id="cf"><option value="0">Grau decimal</option><option value="1">Graus-min-seg</option><option value="2">UTM</option></select></div></div>
+<div id="sheet" class="fl dr"><div class="grab"></div><button class="cl" id="sx" aria-label="Fechar">✕</button><button class="btn" id="sback" hidden>← Lista da camada</button><button class="btn pks" id="pks" hidden></button><div id="pkl" class="pkl" hidden></div><div id="det"><h2 id="st"></h2><table id="tb"></table><div class="desc" id="ds"></div><button class="vb" id="vb" hidden></button><button class="pri" id="cp">📋 COPIAR DESCRIÇÃO</button></div></div>
+<div id="panel" class="fl dr"><div class="grab"></div><button class="cl" id="px" aria-label="Fechar">✕</button><h2>Feições e Camadas <small>(KML / KMZ)</small></h2><div id="tp"></div></div>
 <div id="insp" class="fl dr"><div class="grab"></div><button class="cl" id="ix" aria-label="Fechar">✕</button><h2 id="it"></h2><div class="hint" id="is"></div><div class="fch" id="ifl"></div><div id="il"></div></div>
 <input id="fp" type="file" multiple accept=".png,.pgw,image/png,application/octet-stream,text/plain" hidden><input id="fk" type="file" multiple accept=".kml,.kmz" hidden>
-<div id="attr">Leaflet | Tiles © Esri</div>
 <div id="toast" hidden></div>
+</div>
 <div id="fatal" hidden><h2 style="padding:0">CampoGIS</h2><p>As bibliotecas do mapa ainda não foram guardadas neste aparelho para uso offline.<br>Conecte-se à internet uma vez, abra o app e aguarde alguns segundos.</p><button class="pri" style="max-width:320px" onclick="location.reload()">Tentar novamente</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js" crossorigin="anonymous"></script>
@@ -113,13 +116,13 @@ async function dbPut(s,k,v){try{await idb(s,'readwrite',o=>o.put(v,k));mem.delet
 async function dbPutStrict(s,k,v){try{await idb(s,'readwrite',o=>o.put(v,k))}catch(e){throw Object.assign(Error('Armazenamento local cheio ou indisponível: não foi possível guardar o mapa neste aparelho'),{st:1})}}
 async function dbDelRange(s,p){try{await idb(s,'readwrite',o=>o.delete(IDBKeyRange.bound(p,p+'\uffff')))}catch{}}
 async function dbDel(s,k){mem.delete(s+'|'+k);try{await idb(s,'readwrite',o=>o.delete(k))}catch{}}
-let S={layers:[],view:null,fmt:0,labels:true,base:true,eco:false,utm:''},R={},V={},eco=false,cur=null,sel={h:[],i:0},insS=null,lastInsp=null;
+let S={layers:[],view:null,fmt:0,labels:true,eco:false,utm:''},R={},V={},eco=false,cur=null,sel={h:[],i:0},insS=null,lastInsp=null;
 const WGS='+proj=longlat +datum=WGS84 +no_defs',utmDef=z=>`+proj=utm +zone=${parseInt(z)} ${/S$/i.test(z)?'+south ':''}+datum=WGS84 +units=m +no_defs`;
 const map=L.map('map',{zoomControl:false,attributionControl:false,zoomSnap:.5,minZoom:2,maxZoom:21,center:[-15,-52],zoom:4});
 const mkPane=(n,z)=>{const p=map.getPane(n)||map.createPane(n);if(z!=null)p.style.zIndex=z;return p};
 mkPane('hl',640);mkPane('labels',650);
 const save=()=>{try{if(stable){const c=map.getCenter();S.view={c:[c.lat,c.lng],z:map.getZoom()}}dbPut('state','app',S)}catch(e){softErr(e)}};
-function applyOrder(){S.layers.forEach((l,i)=>mkPane((l.type=='png'?'p_':'k_')+l.id,250+Math.min(i,330)))}
+function applyOrder(){let a=0,b=0;S.layers.forEach(l=>{if(l.type=='png')mkPane('p_'+l.id,250+Math.min(a++,140));else mkPane('k_'+l.id,410+Math.min(b++,180))})}
 /* ---------- PNG + PGW ---------- */
 function levelsFor(W,H){const a=[];let w=W,h=H;for(;;){a.push({w,h,cols:Math.ceil(w/512),rows:Math.ceil(h/512)});if(w<=512&&h<=512)break;w=Math.ceil(w/2);h=Math.ceil(h/2)}return a}
 function down(b,w,rows){const nw=Math.ceil(w/2),nr=Math.ceil(rows/2),o=new Uint8ClampedArray(nw*nr*4);
@@ -303,11 +306,16 @@ function renderVisit(){const b=$('#vb'),r=cur&&cur.r;if(!r||r.k!='pt'){b.hidden=
  b.innerHTML=v?`✅ VISITA CONFIRMADA<small>${esc(d)} · toque para desfazer</small>`:'☑️ CONFIRMAR VISITA'}
 $('#vb').onclick=()=>{if(!cur)return;const r=cur.r;if(V[r.key]){delete V[r.key];toast('Visita desfeita')}else{V[r.key]={t:new Date().toISOString()};toast('Visita confirmada')}dbPut('state','visits',V);r.layer.badge(r,!!V[r.key]);dec();renderVisit()};
 const shut=l=>l.forEach(q=>$(q).classList.remove('open'));
-function showSel(h,i,fromList){sel={h,i};cur=h[i];const c=$('#chips');
- c.innerHTML=h.length>1?h.map((y,j)=>`<button class="chip${j==i?' on':''}" data-i="${j}">${ICON[y.r.k]} ${esc(y.r.name||'Sem nome')} <small>· ${esc(y.o.rec.name)}</small></button>`).join(''):'';c.hidden=h.length<2;
- $('#sback').hidden=!fromList;if(fromList)lastInsp=cur.o;
- fillSheet(cur);hlShow(cur);shut(['#panel','#side','#insp']);$('#sheet').classList.add('open')}
-$('#chips').onclick=e=>{const b=e.target.closest('.chip');if(b)showSel(sel.h,+b.dataset.i,!$('#sback').hidden)};
+let pick=false;
+function renderPicker(){const h=sel.h,pl=$('#pkl'),ps=$('#pks');
+ if(h.length<2){pl.hidden=ps.hidden=true;$('#det').hidden=false;return}
+ $('#det').hidden=pick;pl.hidden=!pick;ps.hidden=pick;
+ if(pick)pl.innerHTML=`<div class="pkh">${h.length} feições neste local. Toque para escolher:</div>`+h.map((y,j)=>`<button class="pk${j==sel.i?' on':''}" data-i="${j}"><span class="bd">${ICON[y.r.k]} ${KIND[y.r.k]}</span><span class="tx"><b>${esc(y.r.name||'Sem nome')}</b><small>${esc(y.o.rec.name)}</small></span></button>`).join('');
+ else ps.innerHTML=`<span>${ICON[cur.r.k]} ${esc(cur.r.name||'Sem nome')}</span><small>↕ Trocar (${h.length})</small>`}
+function showSel(h,i,fromList){sel={h,i};cur=h[i];pick=h.length>1;$('#sback').hidden=!fromList;if(fromList)lastInsp=cur.o;
+ fillSheet(cur);hlShow(cur);renderPicker();shut(['#panel','#side','#insp']);$('#sheet').classList.add('open')}
+$('#pkl').onclick=e=>{const b=e.target.closest('.pk');if(!b)return;sel.i=+b.dataset.i;cur=sel.h[sel.i];pick=false;fillSheet(cur);hlShow(cur);renderPicker();$('#sheet').scrollTop=0};
+$('#pks').onclick=()=>{pick=true;renderPicker()};
 $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(curTxt)}catch{try{const a=document.createElement('textarea');a.value=curTxt;document.body.append(a);a.select();document.execCommand('copy');a.remove()}catch{}}toast('Descrição copiada')};
 const closeAll=()=>{shut(['#sheet','#panel','#side','#insp']);hl.clearLayers()};
 $('#sx').onclick=closeAll;$('#px').onclick=closeAll;$('#sbx').onclick=closeAll;$('#ix').onclick=closeAll;
@@ -373,29 +381,25 @@ $('#fk').onchange=async e=>{try{const f=[...e.target.files];e.target.value='';aw
 /* ---------- ordem de sobreposição (global, mapas e feições) ---------- */
 function nb(r,d){const a=S.layers;let j=a.indexOf(r)+d;while(j>=0&&j<a.length){if(a[j].type==r.type)return j;j+=d}return -1}
 function moveT(id,d){const r=S.layers.find(x=>x.id==id);if(!r)return;const j=nb(r,d);if(j<0)return;const a=S.layers.splice(S.layers.indexOf(r),1)[0];S.layers.splice(j,0,a);reorder()}
-function moveG(id,d){const i=S.layers.findIndex(x=>x.id==id),j=i+d;if(i<0||j<0||j>=S.layers.length)return;[S.layers[i],S.layers[j]]=[S.layers[j],S.layers[i]];reorder()}
 function reorder(){applyOrder();save();renderAll();dec()}
 /* ---------- painéis ---------- */
-const BASEROW=()=>`<div class="ly"><input type="checkbox" data-a="base" ${S.base?'checked':''} aria-label="Mapa base Esri"><div class="nm"><b>Mapa base Esri</b><small>World Imagery · cache offline</small></div><button class="x" data-a="clr" aria-label="Limpar cache do mapa base" title="Limpar cache">🗑</button></div>`;
 function row(r){return`<div class="ly" data-id="${r.id}"><input type="checkbox" data-a="on" ${r.on?'checked':''} aria-label="Visível"><div class="nm" data-a="fit"><b>${esc(r.name)}</b><small>${r.type=='png'?'PNG + PGW'+(r.utm?' · UTM '+r.utm:''):'KML/KMZ'}</small></div><div class="acts">${r.type=='kml'?'<button class="mv" data-a="eye" aria-label="Ver elementos da camada" title="Ver elementos">👁️</button>':''}<button class="mv" data-a="up" ${nb(r,1)<0?'disabled':''} aria-label="Subir camada">⬆️</button><button class="mv" data-a="dn" ${nb(r,-1)<0?'disabled':''} aria-label="Descer camada">⬇️</button><button class="x" data-a="del" aria-label="Remover">✕</button></div>${r.type=='png'?`<label class="rgw"><span>Opacidade <b>${Math.round(r.opacity*100)}%</b></span><input type="range" data-a="op" min="0" max="100" value="${Math.round(r.opacity*100)}"></label>`:''}</div>`}
-function ogSection(){const ls=S.layers.slice().reverse();if(ls.length<2)return'';
- return`<h3>Ordem de sobreposição <small>(topo = por cima)</small></h3>`+ls.map((r,i)=>`<div class="og" data-id="${r.id}"><span>${r.type=='png'?'🗺️':'📍'}</span><b>${esc(r.name)}</b><button class="mv" data-a="gup" ${i==0?'disabled':''} aria-label="Subir">⬆️</button><button class="mv" data-a="gdn" ${i==ls.length-1?'disabled':''} aria-label="Descer">⬇️</button></div>`).join('')}
 function renderSide(){const ls=S.layers.filter(l=>l.type=='png').reverse();
- $('#sp').innerHTML=`<label class="btn pri" for="fp">+ Importar mapa (.png + .pgw)</label><p class="hint">Selecione o .png e o .pgw juntos, com o mesmo nome (ex.: area.png + area.pgw). Ambos são necessários para posicionar o mapa.</p>`+BASEROW()
-  +(ls.length?ls.map(row).join(''):'<p class="mut">Nenhum mapa PNG + PGW importado.</p>')+ogSection()}
+ $('#sp').innerHTML=`<label class="btn pri" for="fp">+ Importar mapa (.png + .pgw)</label><p class="hint">Selecione o .png e o .pgw juntos, com o mesmo nome (ex.: area.png + area.pgw). Ambos são necessários para posicionar o mapa. Topo da lista = por cima. Feições KML/KMZ ficam sempre acima dos mapas.</p>`
+  +(ls.length?ls.map(row).join(''):'<p class="mut">Nenhum mapa PNG + PGW importado.</p>')}
 function renderPanel(){const ls=S.layers.filter(l=>l.type=='kml').reverse();
- $('#tp').innerHTML=`<label class="btn pri" for="fk">+ Importar KML / KMZ</label><p class="hint">Pontos, linhas e polígonos. Toque em 👁️ para listar os elementos da camada.</p>`
-  +(ls.length?ls.map(row).join(''):'<p class="mut">Nenhuma camada KML/KMZ importada.</p>')+ogSection()}
+ $('#tp').innerHTML=`<label class="btn pri" for="fk">+ Importar KML / KMZ</label><p class="hint">Pontos, linhas e polígonos. Toque em 👁️ para listar os elementos da camada. Topo da lista = por cima.</p>`
+  +(ls.length?ls.map(row).join(''):'<p class="mut">Nenhuma camada KML/KMZ importada.</p>')}
 function renderAll(){try{renderPanel();renderSide()}catch(e){softErr(e)}}
 function onIn(e){const t=e.target;if(t.dataset.a!='op')return;const o=R[t.closest('[data-id]').dataset.id];if(!o)return;o.setOp(t.value/100);t.closest('.rgw').querySelector('b').textContent=t.value+'%';clearTimeout(save.t);save.t=setTimeout(save,400)}
-function onCh(e){const t=e.target,a=t.dataset.a;if(a=='base'){setBase(t.checked);return}if(a!='on')return;const id=t.closest('[data-id]').dataset.id,r=S.layers.find(x=>x.id==id),o=R[id];if(!r)return;r.on=t.checked;o&&(r.on?o.show():o.hide());save()}
+function onCh(e){const t=e.target,a=t.dataset.a;if(a!='on')return;const id=t.closest('[data-id]').dataset.id,r=S.layers.find(x=>x.id==id),o=R[id];if(!r)return;r.on=t.checked;o&&(r.on?o.show():o.hide());save()}
 async function onCl(e){try{const b=e.target.closest('[data-a]');if(!b||b.matches('input'))return;const a=b.dataset.a,row=b.closest('[data-id]'),id=row&&row.dataset.id,o=R[id];
  if(a=='fit'&&o){o.fit();closeAll()}
  else if(a=='eye'&&o)openInsp(o);
  else if(a=='up'||a=='dn')moveT(id,a=='up'?1:-1);
- else if(a=='gup'||a=='gdn')moveG(id,a=='gup'?1:-1);
+
  else if(a=='del'&&confirm('Remover esta camada e seu arquivo salvo?')){o&&o.destroy();delete R[id];S.layers=S.layers.filter(x=>x.id!=id);Object.keys(V).forEach(k=>k.startsWith(id+'|')&&delete V[k]);await dbDel('files',id);await dbDelRange('tiles',id+':');dbPut('state','visits',V);save();renderAll();dec()}
- else if(a=='clr'&&confirm('Apagar os tiles do mapa base salvos no aparelho?')){try{await caches.delete(TC)}catch{}toast('Cache do mapa base apagado')}}catch(err){softErr(err)}}
+}catch(err){softErr(err)}}
 ['#sp','#tp'].forEach(q=>{const el=$(q);el.addEventListener('input',onIn);el.addEventListener('change',onCh);el.addEventListener('click',onCl)});
 $('#ly').onclick=()=>{renderAll();const open=$('#panel').classList.contains('open');shut(['#sheet','#side','#insp']);hl.clearLayers();$('#panel').classList.toggle('open',!open)};
 $('#mb').onclick=()=>{renderAll();const open=$('#side').classList.contains('open');shut(['#sheet','#panel','#insp']);hl.clearLayers();$('#side').classList.toggle('open',!open)};
@@ -403,7 +407,7 @@ $('#mb').onclick=()=>{renderAll();const open=$('#side').classList.contains('open
 const dms=(v,p,n)=>{const h=v<0?n:p;v=Math.abs(v);const d=v|0,m=((v-d)*60)|0,s=((v-d)*60-m)*60;return`${d}°${String(m).padStart(2,'0')}′${s.toFixed(2).padStart(5,'0')}″${h}`};
 function fmt(ll){const f=+S.fmt,dd=ll.lat.toFixed(6)+', '+ll.lng.toFixed(6);if(f==0)return dd;if(f==1)return dms(ll.lat,'N','S')+' '+dms(ll.lng,'E','W');
  try{const z=Math.floor((ll.lng+180)/6)+1,s=ll.lat<0,q=proj4(WGS,`+proj=utm +zone=${z}${s?' +south':''} +datum=WGS84 +units=m`,[ll.lng,ll.lat]);return`${z}${s?'S':'N'} ${Math.round(q[0])} E ${Math.round(q[1])} N`}catch{return dd}}
-$('#cf').onchange=e=>{S.fmt=+e.target.value;upd();save()};$('#c').onclick=()=>{S.fmt=(S.fmt+1)%3;$('#cf').value=S.fmt;upd();save()};
+$('#c').onclick=()=>{S.fmt=(S.fmt+1)%3;upd();save()};
 /* ---------- GPS + bússola ---------- */
 let pos=null,wid=null,follow=false,prev=null,hd=null,src='',moving=false,lastT=0,lastFix=null,cmp=null,cmpOn=false,raf=0,lastProc=0,lastOri=0,watchHA=null,lastRestart=0;
 const gm=L.marker([0,0],{interactive:false,keyboard:false,zIndexOffset:1000,icon:L.divIcon({className:'',iconSize:[80,80],iconAnchor:[40,40],html:'<div id="arr" style="width:80px;height:80px"><svg viewBox="-40 -40 80 80" width="80" height="80"><path id="cone" d="M0 0L-20-34A39 39 0 0 1 20-34Z" fill="#0b5fff" fill-opacity=".3" display="none"/><circle id="dot" r="9" fill="#0b5fff" stroke="#fff" stroke-width="3.5"/><path id="ar" d="M0-17 11 12 0 6-11 12Z" fill="#0b5fff" stroke="#fff" stroke-width="3" stroke-linejoin="round" display="none"/></svg></div>'})});
@@ -444,17 +448,8 @@ map.on('dragstart',()=>setFollow(false));map.on('move',()=>{if(!pos)upd()});
 $('#zi').onclick=()=>map.zoomIn();$('#zo').onclick=()=>map.zoomOut();
 $('#lb').onclick=()=>{S.labels=!S.labels;document.body.classList.toggle('nolbl',!S.labels);$('#lb').classList.toggle('on',S.labels);dec();save()};
 const net=()=>{const n=$('#net');n.textContent=navigator.onLine?'ONLINE':'OFFLINE';n.className=navigator.onLine?'':'off'};addEventListener('online',net);addEventListener('offline',net);net();
-map.on('moveend',()=>{clearTimeout(save.m);save.m=setTimeout(save,800)});
-/* ---------- mapa base Esri (cache offline) + modo ECO ---------- */
-const TC='campogis-tiles';let np=0;
-async function tileGet(url){const c=await caches.open(TC);let r=await c.match(url);if(r)return r.blob();if(!navigator.onLine)return null;
- const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
- try{r=await fetch(url,{mode:'cors',signal:ac.signal});if(!r.ok)return null;c.put(url,r.clone()).then(async()=>{if(++np%100==0){const ks=await c.keys();if(ks.length>6000)ks.slice(0,ks.length-6000).forEach(k=>c.delete(k))}}).catch(()=>{});return await r.blob()}finally{clearTimeout(tm)}}
-const Base=L.TileLayer.extend({createTile(co,done){const img=document.createElement('img');img.alt='';const url=this.getTileUrl(co),ok=()=>done(null,img);
- tileGet(url).then(b=>{if(b){const u=URL.createObjectURL(b);img.onload=()=>{URL.revokeObjectURL(u);ok()};img.onerror=ok;img.src=u}else ok()}).catch(()=>{if(navigator.onLine){img.onload=ok;img.onerror=ok;img.src=url}else ok()});return img}});
-const base=new Base('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:21,keepBuffer:1,updateWhenIdle:true});
-base.on('loading',()=>B.start('tiles','Carregando mapa base…',false));base.on('load',()=>B.end('tiles'));
-function setBase(v){S.base=v;if(!v)B.end('tiles');v?base.addTo(map):base.remove();$('#attr').hidden=!v;save()}
+map.on('moveend',()=>{clearTimeout(save.m);save.m=setTimeout(save,800)});addEventListener('orientationchange',()=>setTimeout(()=>{try{map.invalidateSize()}catch{}},300));
+/* ---------- modo ECO ---------- */
 function setEco(v,quiet){eco=v;S.eco=v;$('#bt').classList.toggle('eco',v);$('#bt').setAttribute('aria-pressed',v);$('#eco').hidden=!v;
  if(wid!=null)restartGps();
  if(!quiet)toast(v?'Modo ECO ativo: GPS e bússola reduzidos':'Modo ECO desativado: precisão total restaurada');save()}
@@ -465,14 +460,14 @@ $('#bt').onclick=()=>setEco(!eco);
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch{}
   try{const s=await dbGet('state','app');if(s&&typeof s=='object')S=Object.assign(S,s);V=(await dbGet('state','visits'))||{}}catch{}
   if(!Array.isArray(S.layers))S.layers=[];
-  if(crashed){S.layers.forEach(l=>{if(l.type=='png'||crashN>=2)l.on=false});if(crashN>=2){S.base=false;S.view=null}else if(!S.view||S.view.z>14)S.view=S.view?{c:S.view.c,z:14}:null;
+  if(crashed){S.layers.forEach(l=>{if(l.type=='png'||crashN>=2)l.on=false});if(crashN>=2){S.view=null}else if(!S.view||S.view.z>14)S.view=S.view?{c:S.view.c,z:14}:null;
    setTimeout(()=>B.fail('O app foi interrompido na última vez (provável falta de memória). Iniciando em modo seguro: mapas PNG desligados e zoom reduzido. Ligue-os em 🗺️.',true),700)}
   const old=S.layers.filter(l=>l.type!='png'&&l.type!='kml');
   if(old.length){S.layers=S.layers.filter(l=>l.type=='png'||l.type=='kml');old.forEach(l=>dbDel('files',l.id));setTimeout(()=>B.fail('Camadas GeoTIFF antigas foram removidas. Use PNG + PGW.',true),800)}
-  $('#cf').value=S.fmt;document.body.classList.toggle('nolbl',!S.labels);$('#lb').classList.toggle('on',S.labels);
+  document.body.classList.toggle('nolbl',!S.labels);$('#lb').classList.toggle('on',S.labels);
   try{if(S.view)map.setView(S.view.c,S.view.z,{animate:false})}catch{}
   upd();applyOrder();renderAll();
-  $('#attr').hidden=!S.base;if(S.base)base.addTo(map);if(S.eco)setEco(true,true);
+  try{caches.delete('campogis-tiles')}catch{}if(S.eco)setEco(true,true);
   for(const r of S.layers){try{await load(r)}catch(e){B.fail(r.name+': '+(e.message||e))}}
   dec();const anyPng=S.layers.some(l=>l.type=='png'&&l.on);Promise.race([anyPng?fp:Promise.resolve(),new Promise(r=>setTimeout(r,5000))]).then(()=>setTimeout(markStable,2000))
  }catch(e){softErr(e)}
